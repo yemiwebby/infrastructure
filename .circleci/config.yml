@@ -1,0 +1,38 @@
+version: 2.1
+
+jobs:
+  plan:
+    docker:
+      - image: hashicorp/terraform:1.5
+    steps:
+      - checkout
+      - run:
+          name: Terraform Plan
+          command: |
+            terraform init
+            terraform plan -out=tfplan
+
+  apply:
+    docker:
+      - image: hashicorp/terraform:1.5
+    steps:
+      - checkout
+      - run:
+          name: Terraform Apply
+          command: |
+            terraform init
+            terraform apply -auto-approve tfplan
+
+workflows:
+  infrastructure:
+    jobs:
+      - plan
+      - hold-for-infrastructure-approval:
+          type: approval
+          requires: [plan]
+          filters:
+            branches:
+              only: main
+      - apply:
+          context: infrastructure-deploy
+          requires: [hold-for-infrastructure-approval]
